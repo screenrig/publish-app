@@ -1,0 +1,57 @@
+name: Publish to screenRIG
+description: Publish a new release of a screenRIG web app from a GitHub Actions workflow, with no stored secret.
+author: screenRIG
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  client-id:
+    description: The id (scl_...) of the GitHub trust connected on the web app's GitHub tab, or of a service client when client-secret is set.
+    required: true
+  app:
+    description: The web app's id (app_...). Create the app once with `screenrig app upload`, then publish every later release here.
+    required: true
+  path:
+    description: The built static directory to publish, such as dist.
+    required: true
+  promote:
+    description: "true moves every playlist that shows the app to the new release. A trust at Propose sends each move to Reviews instead."
+    required: false
+    default: "false"
+  client-secret:
+    description: A service client's secret, from a repository secret, to sign in without a GitHub trust. Leave empty to use the GitHub trust (needs `permissions: id-token: write`).
+    required: false
+    default: ""
+  api-url:
+    description: The screenRIG API origin.
+    required: false
+    default: https://api.screenrig.ai
+
+outputs:
+  release-id:
+    description: The new release's id (rel_...).
+    value: ${{ steps.publish.outputs.release-id }}
+  operation-state:
+    description: The publication's final state, succeeded on success.
+    value: ${{ steps.publish.outputs.operation-state }}
+  playlists-moved:
+    description: With promote, the playlists moved to the release.
+    value: ${{ steps.publish.outputs.playlists-moved }}
+  playlists-proposed:
+    description: With promote at Propose, the playlist moves sent to Reviews.
+    value: ${{ steps.publish.outputs.playlists-proposed }}
+
+runs:
+  using: composite
+  steps:
+    - id: publish
+      shell: bash
+      env:
+        INPUT_CLIENT_ID: ${{ inputs.client-id }}
+        INPUT_APP: ${{ inputs.app }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_PROMOTE: ${{ inputs.promote }}
+        INPUT_CLIENT_SECRET: ${{ inputs.client-secret }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+      run: bash "${GITHUB_ACTION_PATH}/publish.sh"
