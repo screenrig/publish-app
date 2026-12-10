@@ -20,7 +20,7 @@ inputs:
     required: false
     default: "false"
   client-secret:
-    description: A service client's secret, from a repository secret, to sign in without a GitHub trust. Leave empty to use the GitHub trust (needs `permissions: id-token: write`).
+    description: "A service client's secret, from a repository secret, to sign in without a GitHub trust. Leave empty to use the GitHub trust (needs `permissions: id-token: write`)."
     required: false
     default: ""
   api-url:

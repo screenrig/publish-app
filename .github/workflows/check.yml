@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The action manifest parses
+        run: python3 -c 'import sys, yaml; yaml.safe_load(open("action.yml"))'
       - name: Lint the scripts
         run: shellcheck publish.sh scripts/vendor-cli.sh
       - name: The vendored CLI runs
