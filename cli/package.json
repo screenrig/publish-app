@@ -1,6 +1,6 @@
 {
   "name": "screenrig",
-  "version": "26.12.17",
+  "version": "26.12.46",
   "private": false,
   "description": "screenRIG CLI: signage and kiosk infrastructure for AI agents. Prepare content, publish playlists and assign them to Players from the command line.",
   "homepage": "https://screenrig.ai",

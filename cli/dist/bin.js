@@ -2,35 +2,6 @@
 import { createRequire as screenrigCreateRequire } from "node:module";
 const require = screenrigCreateRequire(import.meta.url);
 import {
-  FEED_REPEATABLE_FLAGS
-} from "./chunk-KC6NWHYE.js";
-import {
-  Command,
-  CommanderError,
-  Option,
-  nonnegativeInteger
-} from "./chunk-MOJ3EKLQ.js";
-import {
-  LOG_SINK_DEGRADED_CODE,
-  handleVersion,
-  logSinkDegradedWarning
-} from "./chunk-7EKGWIWB.js";
-import "./chunk-TW2MCKG3.js";
-import {
-  clearResultContext,
-  errorEnvelope,
-  formatResultContext,
-  processRuntime,
-  resultContext,
-  successEnvelope
-} from "./chunk-F37F7MLD.js";
-import "./chunk-6E5ABAI2.js";
-import {
-  CLI_VERSION,
-  cliDistribution
-} from "./chunk-BFLHHH47.js";
-import "./chunk-P3D5NU6C.js";
-import {
   commandFromArgv,
   commandPath,
   findCommand,
@@ -38,15 +9,46 @@ import {
   invocationFlags
 } from "./chunk-DLIFEV74.js";
 import {
+  FEED_REPEATABLE_FLAGS
+} from "./chunk-PRW6EQLB.js";
+import {
+  Command,
+  CommanderError,
+  Option,
+  nonnegativeInteger
+} from "./chunk-XX2P2MFU.js";
+import {
   commandExamples,
   commandNotes,
   commandRelationships
-} from "./chunk-KIOLDMXA.js";
-import "./chunk-KXKDYSSZ.js";
-import "./chunk-IYX5JHXW.js";
+} from "./chunk-GLASR3K6.js";
+import {
+  LOG_SINK_DEGRADED_CODE,
+  handleVersion,
+  logSinkDegradedWarning
+} from "./chunk-LCUDIAG3.js";
+import "./chunk-ZJCPKAKD.js";
+import {
+  clearResultContext,
+  formatResultContext,
+  resultContext
+} from "./chunk-CFLEAXUZ.js";
+import {
+  processRuntime
+} from "./chunk-PFCDOCEH.js";
+import {
+  errorEnvelope,
+  successEnvelope
+} from "./chunk-FXGS5BGO.js";
+import "./chunk-WV6K3C7G.js";
 import "./chunk-IZRCMRT5.js";
-import "./chunk-TXFBSTEK.js";
-import "./chunk-6UCO7CX2.js";
+import "./chunk-UEF6L7X6.js";
+import {
+  CLI_VERSION,
+  cliDistribution
+} from "./chunk-DI5RRCKV.js";
+import "./chunk-RSXEZUCE.js";
+import "./chunk-FHX5YTTO.js";
 import {
   CliError,
   ExitCode,
@@ -56,7 +58,9 @@ import {
   usageError,
   withDefaultHint,
   withLeakReporter
-} from "./chunk-JARQYDMP.js";
+} from "./chunk-I3OHWFXH.js";
+import "./chunk-IYX5JHXW.js";
+import "./chunk-TXFBSTEK.js";
 import "./chunk-3FYAGULW.js";
 
 // dist/cli-errors.js
@@ -128,20 +132,20 @@ function updateHint() {
 
 // dist/cli-commands/globals.js
 function registerGlobalOptions(root) {
-  root.addOption(new Option("--json", "Return JSON (default; also enables structured help)").conflicts("human")).addOption(new Option("--human", "Return human-readable output").conflicts("json")).option("--api-url <URL>", "Override the API origin").option("--config <PATH>", "Use this credential/configuration file").option("--project-id <ID>", "Select a project for creates, local names and lists without changing the saved selection").option("--request-id <ID>", "Send ID (req_ + 16-64 of A-Z a-z 0-9 _ -) on the first request only").option("--idempotency-key <KEY>", "Reuse a key when retrying the same write").option("--timeout <MS>", "Set the command timeout in milliseconds", nonnegativeInteger("timeout"));
+  root.addOption(new Option("--json", "Return JSON (default; also enables structured help)").conflicts("human")).addOption(new Option("--human", "Return human-readable output").conflicts("json")).option("--api-url <URL>", "Override the API origin").option("--config <PATH>", "Use this credential/configuration file").option("--project-id <ID>", "Select a project for creates, local names, lists and transfer sources without changing the saved selection").option("--request-id <ID>", "Send ID (req_ + 16-64 of A-Z a-z 0-9 _ -) on the first request only").option("--idempotency-key <KEY>", "Reuse a key when retrying the same write").option("--timeout <MS>", "Set the command timeout in milliseconds", nonnegativeInteger("timeout"));
 }
 
 // dist/cli-commands/index.js
 var COMMAND_BUNDLES = {
-  account: () => import("./account-VJ522GMH.js"),
-  ads: () => import("./ads-C7KS3SIE.js"),
-  media: () => import("./media-ALQYCLYG.js"),
-  playlists: () => import("./playlists-PUFODUK2.js"),
-  screens: () => import("./screens-GZ3HOYYW.js"),
-  monitoring: () => import("./monitoring-KY6SFSGM.js"),
-  integrations: () => import("./integrations-MXPF4TDV.js"),
-  migrate: () => import("./migrate-WLR5OG5X.js"),
-  docs: () => import("./docs-3EPXWTVV.js")
+  account: () => import("./account-N72AQNEK.js"),
+  ads: () => import("./ads-UJSDZHG6.js"),
+  media: () => import("./media-ZYE5XSKR.js"),
+  playlists: () => import("./playlists-ETIUTA4A.js"),
+  screens: () => import("./screens-DO3YRQJJ.js"),
+  monitoring: () => import("./monitoring-JBA6AWFG.js"),
+  integrations: () => import("./integrations-MNUH2MGF.js"),
+  migrate: () => import("./migrate-LJYFDB5R.js"),
+  docs: () => import("./docs-QFKX5QPG.js")
 };
 var TOP_LEVEL_COMMANDS = {
   project: "account",
@@ -182,6 +186,7 @@ var TOP_LEVEL_COMMANDS = {
   audit: "integrations",
   feedback: "account",
   support: "account",
+  messages: "account",
   docs: "docs",
   doctor: "account",
   version: "account",
@@ -399,7 +404,7 @@ async function executeCommand(argv, runtime) {
     }
   }
   if (tree.helpRequested()) {
-    const { registerGuidance } = await import("./register-guidance-3IKO5YMA.js");
+    const { registerGuidance } = await import("./register-guidance-HPSYOFXD.js");
     registerGuidance(tree.root);
     const help = describeHelp(tree.selected(), tree.inventoryRequested());
     return { envelope: successEnvelope(help), exitCode: ExitCode.Success, human: help.usage, output: "help" };
@@ -477,7 +482,7 @@ async function run(runtime = processRuntime()) {
           await confirmedWrite(runtime.stdout, text);
         } catch {
           try {
-            runtime.stderr.write("error: the answer could not be written to stdout. The saved write key is kept; rerun the identical command within 24 hours to receive the same answer again.\n");
+            runtime.stderr.write("error: the answer could not be written to stdout. The saved write key is kept. Check screenrig recovery list for its replay window, then rerun the identical command within that window.\n");
           } catch {
           }
           return ExitCode.Unexpected;

@@ -1609,17 +1609,6 @@
   };
 
   // src/capture.ts
-  /*! Bundled modern-screenshot 4.7.0
-  The MIT License (MIT)
-  
-  Copyright (c) 2021-present wxm
-  
-  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-  
-  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-  
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-  */
   var CAPTURE_MAX_BYTES = 2097152;
   var CAPTURE_TIMEOUT_MS = 5e3;
   var MAX_PIXELS = 8388608;
@@ -1629,6 +1618,19 @@
       this.reason = reason;
     }
   };
+  function captureRequestMessage(binding, options = {}) {
+    return {
+      protocol: CAPTURE_PROTOCOL,
+      kind: "capture",
+      primitive_id: binding.primitive_id,
+      generation: binding.generation,
+      nonce: binding.nonce,
+      ...options.videoReadback === false ? { video_readback: false } : {}
+    };
+  }
+  function captureRequestOptions(request) {
+    return (request == null ? void 0 : request.video_readback) === false ? { videoReadback: false } : {};
+  }
   var frames = /* @__PURE__ */ new WeakMap();
   function boundedWebP(bytes) {
     if (bytes.length < 30 || String.fromCharCode(...bytes.slice(0, 4)) !== "RIFF" || String.fromCharCode(...bytes.slice(8, 12)) !== "WEBP") return false;
@@ -1660,7 +1662,7 @@
       if (busy || event.source !== win.parent || event.origin === "null" || event.origin !== (binding == null ? void 0 : binding.player_origin) || !validCaptureRequest(event.data, binding) || event.ports.length !== 1) return;
       const port = event.ports[0];
       busy = true;
-      void captureDOM(win.document.documentElement).then(async (canvas) => {
+      void captureDOM(win.document.documentElement, void 0, captureRequestOptions(event.data)).then(async (canvas) => {
         const current = context();
         if ((current == null ? void 0 : current.nonce) !== binding.nonce || current.generation !== binding.generation) throw new CaptureUnavailable();
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 1));
@@ -1718,7 +1720,7 @@
   function documentRootDisplay(computedDisplay) {
     return computedDisplay === "block" ? "flow-root" : void 0;
   }
-  async function captureFrame(frame, signal) {
+  async function captureFrame(frame, signal, options) {
     var _a2;
     const binding = (_a2 = frames.get(frame)) == null ? void 0 : _a2();
     const child = frame.contentWindow;
@@ -1746,13 +1748,7 @@
       signal == null ? void 0 : signal.addEventListener("abort", abort, { once: true });
       if (signal == null ? void 0 : signal.aborted) return finish();
       try {
-        child.postMessage({
-          protocol: CAPTURE_PROTOCOL,
-          kind: "capture",
-          primitive_id: binding.primitive_id,
-          generation: binding.generation,
-          nonce: binding.nonce
-        }, binding.origin, [channel.port2]);
+        child.postMessage(captureRequestMessage(binding, options), binding.origin, [channel.port2]);
       } catch {
         finish();
       }
@@ -1761,6 +1757,14 @@
   function visible(node) {
     const style = getComputedStyle(node);
     return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0;
+  }
+  function snapshotFilter(options, videos, marker) {
+    return (node) => {
+      if (videos.has(node)) return false;
+      if (!(node instanceof Element)) return true;
+      if (options.videoReadback === false && node instanceof HTMLVideoElement) return false;
+      return node.hasAttribute(marker) || visible(node);
+    };
   }
   async function captureFonts(document2, families) {
     var _a2;
@@ -1825,12 +1829,12 @@
     return `data-capture-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
   }
   var previous = Promise.resolve();
-  function captureDOM(root, signal) {
-    const result = previous.catch(() => void 0).then(() => capture(root, signal));
+  function captureDOM(root, signal, options = {}) {
+    const result = previous.catch(() => void 0).then(() => capture(root, signal, options));
     previous = result;
     return result;
   }
-  async function capture(root, signal) {
+  async function capture(root, signal, options) {
     if (signal == null ? void 0 : signal.aborted) throw new CaptureUnavailable();
     const width = root.clientWidth, height = root.clientHeight;
     if (width < 1 || height < 1 || width * height > MAX_PIXELS) throw new CaptureUnavailable("capture_failed");
@@ -1848,6 +1852,7 @@
       for (const family of style.fontFamily.split(",")) families.add(family.trim().replace(/["']/g, "").toLowerCase());
       if (style.mixBlendMode !== "normal" || style.backdropFilter && style.backdropFilter !== "none") throw new CaptureUnavailable();
       if (node instanceof HTMLVideoElement) {
+        if (options.videoReadback === false) throw new CaptureUnavailable("unsupported_surface");
         if (node.readyState < 2 || node.videoWidth < 1 || node.videoHeight < 1) throw new CaptureUnavailable("capture_failed");
         const canvas = document.createElement("canvas");
         canvas.width = node.videoWidth;
@@ -1867,7 +1872,7 @@
         return;
       }
       if (node instanceof HTMLIFrameElement) {
-        const blob = await captureFrame(node, signal);
+        const blob = await captureFrame(node, signal, options);
         if (!boundedWebP(new Uint8Array(await blob.slice(0, 30).arrayBuffer()))) throw new CaptureUnavailable();
         const bitmap = await createImageBitmap(blob);
         try {
@@ -1905,7 +1910,7 @@
         font: { cssText: fontCSS },
         fetchFn: (url) => drawBlobImage(url, width * height),
         features: { restoreScrollPosition: true },
-        filter: (node) => !videos.has(node) && (!(node instanceof Element) || node.hasAttribute(marker) || visible(node)),
+        filter: snapshotFilter(options, videos, marker),
         onCloneNode: (clone) => {
           if (!(clone instanceof Element)) return;
           if (rootDisplay !== void 0 && clone instanceof HTMLElement) clone.style.setProperty("display", rootDisplay);
@@ -4268,12 +4273,14 @@
   var STAGE_PLAYER_ORIGIN = "https://play.stage.screenrig.ai";
   var DASHBOARD_ORIGIN = "https://screenrig.ai";
   var STAGE_DASHBOARD_ORIGIN = "https://stage.screenrig.ai";
+  var previewParents = void 0;
   var LOCAL_RELEASE_HOSTNAME = /^r-[a-f0-9]{40}\.apps\.screenrig\.localhost$/;
   var LOCAL_PORTS = [
     { port: "8088", playerOrigin: LOCAL_PLAYER_ORIGIN },
     { port: "18880", playerOrigin: LOCAL_EDGE_PLAYER_ORIGIN },
     { port: "18890", playerOrigin: DEV_PLAYER_ORIGIN }
   ];
+  var PRODUCTION_RELEASE_HOSTNAME = /^r-[a-f0-9]{40}\.apps\.screenrig\.ai$/;
   var STAGE_RELEASE_HOSTNAME = /^r-[a-f0-9]{40}\.apps\.stage\.screenrig\.ai$/;
   var NATIVE_PACKAGE_HOSTNAME = /^p-[a-f0-9]{32}\.[a-f0-9]{32}\.offline\.screenrig\.invalid$/;
   function localReleaseParentOrigin(location) {
@@ -4287,8 +4294,8 @@
     }
     return void 0;
   }
-  function isStageReleaseDocument(location) {
-    return location.protocol === "https:" && location.port === "" && STAGE_RELEASE_HOSTNAME.test(location.hostname) && location.origin === `https://${location.hostname}`;
+  function isReleaseDocument(location, hostname) {
+    return location.protocol === "https:" && location.port === "" && hostname.test(location.hostname) && location.origin === `https://${location.hostname}`;
   }
   function isNativePackageDocument(location) {
     return location.protocol === "https:" && location.port === "" && NATIVE_PACKAGE_HOSTNAME.test(location.hostname) && location.origin === `https://${location.hostname}`;
@@ -4301,7 +4308,7 @@
     if (localParent !== void 0) {
       return [localParent];
     }
-    if (isStageReleaseDocument(location)) {
+    if (isReleaseDocument(location, STAGE_RELEASE_HOSTNAME)) {
       return [STAGE_PLAYER_ORIGIN];
     }
     if (isNativePackageDocument(location)) {
@@ -4317,7 +4324,7 @@
     if (localParent !== void 0) {
       return localParent === DEV_PLAYER_ORIGIN ? void 0 : localParent.replace("://play.", "://");
     }
-    if (isStageReleaseDocument(location)) {
+    if (isReleaseDocument(location, STAGE_RELEASE_HOSTNAME)) {
       return STAGE_DASHBOARD_ORIGIN;
     }
     if (isNativePackageDocument(location) || location.protocol !== "https:") {
@@ -4327,9 +4334,15 @@
   }
   function resolveTrustedParentPolicy(location) {
     const namedQtPackage = (location == null ? void 0 : location.protocol) === "screenrig-app:" && /^[a-f0-9]{32}\.[a-f0-9]{32}$/.test(location.hostname) && location.port === "" && location.origin === `screenrig-app://${location.hostname}`;
+    const origins = [...resolveTrustedPlayerOrigins(location)];
     const dashboard = resolveDashboardParentOrigin(location);
+    if (dashboard !== void 0) origins.push(dashboard);
+    if (previewParents && location) {
+      if (isReleaseDocument(location, STAGE_RELEASE_HOSTNAME)) origins.push(previewParents.stage);
+      if (isReleaseDocument(location, PRODUCTION_RELEASE_HOSTNAME)) origins.push(previewParents.production);
+    }
     return {
-      origins: [...resolveTrustedPlayerOrigins(location), ...dashboard === void 0 ? [] : [dashboard]],
+      origins,
       allowOpaqueNativeParent: (location == null ? void 0 : location.protocol) === "screenrig-app:" && location.origin === "null",
       ...namedQtPackage ? { nativeParentOrigin: "qrc:" } : {}
     };
@@ -4361,3 +4374,14 @@
     attachLivenessReceiver(candidate, active);
   }
 })();
+/*! Bundled modern-screenshot 4.7.0
+The MIT License (MIT)
+
+Copyright (c) 2021-present wxm
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+*/
