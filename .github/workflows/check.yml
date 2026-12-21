@@ -24,3 +24,26 @@ jobs:
         run: |
           if bash publish.sh > out.txt 2>&1; then echo "an invalid client-id was accepted"; exit 1; fi
           grep -q 'client-id must be' out.txt
+      - name: Only Node with the December 2026 security fixes runs the CLI
+        env:
+          GITHUB_ACTION_PATH: ${{ github.workspace }}
+          INPUT_CLIENT_ID: scl_x
+          INPUT_APP: app_x
+          INPUT_PATH: .
+        run: |
+          # A stub node answers only --version and a stub curl downloads nothing,
+          # so an accepted runner stops at the missing OIDC token.
+          stubs="$(mktemp -d)"
+          printf '#!/bin/sh\n[ "$1" = --version ] && echo "$STUB_NODE"\n' >"$stubs/node"
+          printf '#!/bin/sh\nexit 1\n' >"$stubs/curl"
+          chmod +x "$stubs/node" "$stubs/curl"
+          expect() {
+            if STUB_NODE="$1" PATH="$stubs:$PATH" bash publish.sh >out.txt 2>&1; then echo "$1: publish.sh passed"; exit 1; fi
+            grep -q "$2" out.txt || { echo "$1: expected: $2"; cat out.txt; exit 1; }
+          }
+          for version in v22.23.4 v23.9.0 v24.22.1 v24.23.0 v25.9.0 v26.12.1 v26.14.0; do
+            expect "$version" 'Node 24.24.0 could not be downloaded'
+          done
+          for version in v22.24.0 v24.24.0 v26.15.0 v27.0.0; do
+            expect "$version" 'GitHub issued no OIDC token'
+          done

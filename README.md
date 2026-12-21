@@ -64,7 +64,7 @@ An organization with an IP allowlist accepts the job only from an allowed addres
 
 ## Runners and versions
 
-The action runs on Linux and macOS runners, x64 or arm64. It runs the screenRIG CLI in `cli/`, which is pinned with each release of this action. It uses the runner's Node when the CLI supports that version. Otherwise it downloads Node 24.22.1 into the job's temporary directory and checks it against a pinned checksum, so the job's own `PATH` is left as it was.
+The action runs on Linux and macOS runners, x64 or arm64. It runs the screenRIG CLI in `cli/`, which is pinned with each release of this action. It uses the runner's Node when that is 22.24.0+, 24.24.0+ or 26.15.0+ (excluding 23.x and 25.x), the releases with Node's December 2026 security fixes. Otherwise it downloads Node 24.24.0 into the job's temporary directory and checks it against a pinned checksum, so the job's own `PATH` is left as it was.
 
 ## License
 

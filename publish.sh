@@ -33,17 +33,17 @@ if [[ -n "${secret}" ]]; then
   echo "::add-mask::${secret}"
 fi
 
-# Node: the runner's own when the CLI accepts it, else a pinned, checked
-# download kept in this job's temporary directory (the job's PATH is untouched).
+# Node: the runner's own when it has Node's December 2026 security fixes
+# (22.24.0+, 24.24.0+ or 26.15.0+), else a pinned, checked download kept in this
+# job's temporary directory (the job's PATH is untouched).
 node_supported() {
-  local version major minor patch
+  local version major minor
   version="$("$1" --version 2>/dev/null)" || return 1
-  [[ "${version}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || return 1
-  major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+  [[ "${version}" =~ ^v([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || return 1
+  major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}"
   case "${major}" in
-    22) ((minor > 23 || minor == 23 && patch >= 4)) ;;
-    24) ((minor > 22 || minor == 22 && patch >= 1)) ;;
-    26) ((minor > 12 || minor == 12 && patch >= 1)) ;;
+    22 | 24) ((minor >= 24)) ;;
+    26) ((minor >= 15)) ;;
     *) ((major > 26)) ;;
   esac
 }
@@ -54,12 +54,12 @@ sha256_of() {
 
 node_bin="$(command -v node || true)"
 if [[ -z "${node_bin}" ]] || ! node_supported "${node_bin}"; then
-  node_version="24.22.1"
+  node_version="24.24.0"
   case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) platform="linux-x64" digest="6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6" ;;
-    Linux-aarch64 | Linux-arm64) platform="linux-arm64" digest="dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e" ;;
-    Darwin-x86_64) platform="darwin-x64" digest="65e450f90a6eaacd5000f611861c4ce65fadc87f813795dc4ed0c0e5f2fca2d4" ;;
-    Darwin-arm64) platform="darwin-arm64" digest="654ba79de6155647e22321932b45f2a1ccb705976cc337c9b8e278beb085a628" ;;
+    Linux-x86_64) platform="linux-x64" digest="e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17" ;;
+    Linux-aarch64 | Linux-arm64) platform="linux-arm64" digest="1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31" ;;
+    Darwin-x86_64) platform="darwin-x64" digest="9f749d88dc6e897408052afabe47634f9543b3f79a1e019324cbc8adba4c4862" ;;
+    Darwin-arm64) platform="darwin-arm64" digest="b44dda7ea8b483f634fc68905757ce3f75f20a52467d748a12dfc364eb605960" ;;
     *) fail "This action runs on Linux and macOS runners (x64 or arm64)." ;;
   esac
   archive="${work}/node.tar.xz"
