@@ -1,4 +1,4 @@
-version 26.12.53
-archive-sha256 d71e1bf6f58309327b12188db5f026ca25c07fae73b1d4ab9cdea82f96bf4c5c
-source https://github.com/screenrig/cli/commit/6c71074854567ef29bd002d78006f7ebb5795f3d
-build https://github.com/screenrig/cli/actions/runs/50959743257
+version 26.12.54
+archive-sha256 181e5f177555d25711e95976cd3659996b037233aef89504cb920062f8a3a50d
+source https://github.com/screenrig/cli/commit/80bcfd6234adb4bdfe220e1e5904f88a56391628
+build https://github.com/screenrig/cli/actions/runs/50972932703
