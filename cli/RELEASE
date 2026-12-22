@@ -1,3 +1,4 @@
-version 26.12.46
-archive-sha256 e1fa00e658bb73a9f603fe0f43e5e1a29ff72c6201d7dd7d9f392b05126300b1
-source https://github.com/screenrig/cli/releases/download/v26.12.46/screenrig-cli.tgz
+version 26.12.53
+archive-sha256 d71e1bf6f58309327b12188db5f026ca25c07fae73b1d4ab9cdea82f96bf4c5c
+source https://github.com/screenrig/cli/commit/6c71074854567ef29bd002d78006f7ebb5795f3d
+build https://github.com/screenrig/cli/actions/runs/50959743257

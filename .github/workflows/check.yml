@@ -9,12 +9,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
       - name: The action manifest parses
         run: python3 -c 'import sys, yaml; yaml.safe_load(open("action.yml"))'
       - name: Lint the scripts
         run: shellcheck publish.sh scripts/vendor-cli.sh
-      - name: The vendored CLI runs
-        run: node cli/dist/bin.js --json version
+      - name: Check the bundled CLI and publish to a local test server
+        run: node --test tests/publish.mjs
       - name: Inputs are checked before anything is sent
         env:
           GITHUB_ACTION_PATH: ${{ github.workspace }}

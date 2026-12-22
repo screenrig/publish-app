@@ -3,7 +3,7 @@
 # (a fresh GitHub Actions OIDC token for every CLI command) or as a service
 # client with a secret, runs `screenrig app update`, and with promote moves
 # every playlist that shows the app to the new release. The screenRIG CLI it
-# runs is the one in cli/, pinned with this action's version.
+# runs ships in cli/ with this action.
 set -euo pipefail
 umask 077
 
@@ -33,9 +33,8 @@ if [[ -n "${secret}" ]]; then
   echo "::add-mask::${secret}"
 fi
 
-# Node: the runner's own when it has Node's December 2026 security fixes
-# (22.24.0+, 24.24.0+ or 26.15.0+), else a pinned, checked download kept in this
-# job's temporary directory (the job's PATH is untouched).
+# Use the runner's Node when it meets the CLI minimum. Otherwise verify
+# the fallback archive in the job's temporary directory and leave PATH alone.
 node_supported() {
   local version major minor
   version="$("$1" --version 2>/dev/null)" || return 1
